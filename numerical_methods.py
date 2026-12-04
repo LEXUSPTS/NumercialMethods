@@ -348,7 +348,7 @@ except ImportError:
 VERSION = "2.0.0"
 APP_NAME = "NumericalMethods"
 APP_TITLE = "Численные методы · Turbo Edition"
-UPDATE_REPO = "LEXUSPTS/NumericalMethods"
+UPDATE_REPO = ""
 UPDATE_API = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest" if UPDATE_REPO else ""
 UPDATE_EXE = "NumericalMethods.exe"
 
@@ -578,8 +578,10 @@ class NumericalMethodsApp:
         g_header.pack(fill=tk.X, padx=6, pady=4)
         self.lbl_graph = tk.Label(g_header, text="📈 Интерактивный график", font=("Segoe UI", 10, "bold"))
         self.lbl_graph.pack(side=tk.LEFT)
-        tk.Label(g_header, text="(Колесико — зум, ЛКМ — перемещение, ПКМ — меню)",
-                 font=("Segoe UI", 9), fg="#6b7280").pack(side=tk.LEFT, padx=10)
+        g_hint = tk.Frame(self.graph_frame)
+        g_hint.pack(fill=tk.X, padx=6, pady=(4, 0), before=g_header)
+        tk.Label(g_hint, text="(Колесико — зум, ЛКМ — перемещение, ПКМ — меню)",
+                 font=("Segoe UI", 9), fg="#6b7280").pack(side=tk.LEFT)
         self.coord_label = tk.Label(g_header, text="x: ---, y: --- | f(x): ---",
                                     font=("Consolas", 10), fg=C_ACCENT, width=35, anchor=tk.E)
         self.coord_label.pack(side=tk.RIGHT, padx=15)
@@ -3767,10 +3769,38 @@ SymPy работает с точными математическими
                          justify=tk.LEFT).pack(anchor=tk.W, padx=25, pady=(0, 8))
 
         def _on_mousewheel(event):
-            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+            try:
+                if not canvas.winfo_exists():
+                    return
+                if event.num == 4:
+                    canvas.yview_scroll(-3, "units")
+                elif event.num == 5:
+                    canvas.yview_scroll(3, "units")
+                else:
+                    canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+            except tk.TclError:
+                pass
+
+        def _unbind_wheel(event=None):
+            if event is not None and event.widget is not win:
+                return
+            for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                try:
+                    win.unbind_all(seq)
+                except tk.TclError:
+                    pass
+
+        def _close():
+            _unbind_wheel()
+            win.destroy()
 
         canvas.bind_all("<MouseWheel>", _on_mousewheel)
-        tk.Button(win, text="Закрыть", command=win.destroy,
+        canvas.bind_all("<Button-4>", _on_mousewheel)
+        canvas.bind_all("<Button-5>", _on_mousewheel)
+        win.bind("<Destroy>", _unbind_wheel)
+        win.protocol("WM_DELETE_WINDOW", _close)
+
+        tk.Button(win, text="Закрыть", command=_close,
                   bg=C_ACCENT, fg="white", font=("Segoe UI", 10, "bold"),
                   padx=20, pady=5).pack(pady=10)
 
@@ -3898,11 +3928,132 @@ SymPy работает с точными математическими
 
 import nm_core
 nm_core.SETTINGS_FILE_GLOBAL = SETTINGS_FILE
+nm_core.brent_method_global = brent_method
+nm_core.simple_iteration_global = simple_iteration
+nm_core.find_all_roots_global = find_all_roots
 nm_core.install(NumericalMethodsApp)
+
+import nm_field
+nm_field.install(NumericalMethodsApp)
+
+import nm_store
+nm_store.install(NumericalMethodsApp, LIBRARY_FILE, HISTORY_FILE, SETTINGS_FILE)
+
+import undo
+undo.install(NumericalMethodsApp, THEMES)
+
+import nm_extra
+nm_extra.install(NumericalMethodsApp, ACHIEVEMENTS)
+builtin_tests.install(NumericalMethodsApp)
+
+import nm_ext
+nm_ext.install(NumericalMethodsApp)
+
+import nm_view
+nm_view.install(NumericalMethodsApp)
+
+import nm_live
+nm_live.install(NumericalMethodsApp)
+
+import autosave
+autosave.install(NumericalMethodsApp, DATA_DIR, THEMES)
+
+import nm_toolbar
+nm_toolbar.install(NumericalMethodsApp)
+
+import auth
+auth.install(NumericalMethodsApp, DATA_DIR, THEMES, set_window_icon)
+
+#import nm_guest
+#nm_guest.install(NumericalMethodsApp)
+
+import nm_qa
+nm_qa.install(NumericalMethodsApp, DATA_DIR, set_window_icon)
+
+#import nm_access
+#nm_access.install(NumericalMethodsApp, DATA_DIR)
+
+import nm_keyring
+nm_keyring.install(NumericalMethodsApp, SETTINGS_FILE)
+
+import nm_update
+nm_update.install(NumericalMethodsApp)
+
+#import nm_alias
+#nm_alias.install(NumericalMethodsApp)
+
+import nm_final_roles
+nm_final_roles.install(NumericalMethodsApp)
+
+import nm_phase_c
+nm_phase_c.install(NumericalMethodsApp, set_window_icon)
+
+import nm_dock
+nm_dock.install(NumericalMethodsApp)
+
+import nm_school
+nm_school.install(NumericalMethodsApp, DATA_DIR, set_window_icon)
+
+import nm_linalg
+nm_linalg.install(NumericalMethodsApp, set_window_icon)
+
+import nm_steps
+nm_steps.install(NumericalMethodsApp, set_window_icon)
+
+import nm_doc
+nm_doc.install(NumericalMethodsApp)
+
+import nm_i_excel
+nm_i_excel.install(NumericalMethodsApp)
+
+import nm_i_compare
+nm_i_compare.install(NumericalMethodsApp, set_window_icon)
+
+import nm_i_convert
+nm_i_convert.install(NumericalMethodsApp, set_window_icon)
+
+import nm_i_word
+nm_i_word.install(NumericalMethodsApp)
+
+import nm_i_pdf
+nm_i_pdf.install(NumericalMethodsApp)
+
+import nm_i_proj
+nm_i_proj.install(NumericalMethodsApp, set_window_icon)
+
+import nm_i_hub
+nm_i_hub.install(NumericalMethodsApp, set_window_icon)
+
+import nm_graph
+nm_graph.install(NumericalMethodsApp, set_window_icon)
+
+import nm_iface
+nm_iface.install(NumericalMethodsApp, DATA_DIR, set_window_icon)
+
+import nm_variants
+nm_variants.install(NumericalMethodsApp, set_window_icon)
+
+import nm_methods
+nm_methods.install(NumericalMethodsApp, set_window_icon)
+
+import nm_ui
+nm_ui.install(NumericalMethodsApp, set_window_icon)
+
+import nm_tester
+nm_tester.install(NumericalMethodsApp, set_window_icon)
+
+import nm_excel_all
+nm_excel_all.install(NumericalMethodsApp, set_window_icon)
+
+import nm_unify
+nm_unify.install(NumericalMethodsApp, set_window_icon)
+
+import nm_release
+nm_release.install(NumericalMethodsApp, DATA_DIR,set_window_icon)
+
 if __name__ == "__main__":
     root = tk.Tk()
     app = NumericalMethodsApp(root)
-
     menubar = tk.Menu(root)
 
     filemenu = tk.Menu(menubar, tearoff=0)
@@ -3968,4 +4119,10 @@ if __name__ == "__main__":
     menubar.add_cascade(label="Справка", menu=helpmenu)
 
     root.config(menu=menubar)
-    root.mainloop()
+    try:
+        root.mainloop()
+    except KeyboardInterrupt:
+        try:
+            app.on_closing()
+        except Exception:
+            pass

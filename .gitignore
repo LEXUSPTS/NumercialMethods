@@ -1,29 +1,31 @@
+# окружение
 .venv/
-venv/
-env/
 __pycache__/
-*.py[cod]
+*.pyc
+*.pyo
+
+# сборка
 build/
 dist/
-*.spec
-*.exe
-fix_*.py
-diagnose*.py
-clean_*.py
-*.broken
-diagnose_report.txt
-library.json
-history.json
-settings.json
-stats.json
-users.json
-audit.log
-audit.key
-autosave/
-vault/
-.idea/
-.vscode/
-Thumbs.db
-.DS_Store
-.idea/
-.vscode/
+*.egg-info/
+
+# runtime
+logs/
+*.log
+settings_bundle.json
+nm_recent_projects.json
+
+# ПОЛЬЗОВАТЕЛЬСКИЕ ДАННЫЕ И СЕКРЕТЫ — проверить имена под свой проект
+nm_users.json
+nm_auth.json
+nm_session.json
+nm_settings.json
+nm_ui_state.json
+test_report.json
+
+# архив применённых фиксеров
+_fixers_applied/
+
+# временное
+*.tmp
+~$*

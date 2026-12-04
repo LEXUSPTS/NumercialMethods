@@ -8,6 +8,11 @@ MAX_LEN, MAX_NODES, MAX_DEPTH, MAX_POW = 400, 300, 40, 1000
 FUNCS = {n: getattr(math, n) for n in dir(math)
          if not n.startswith("_") and n not in ("factorial", "comb", "perm")}
 FUNCS.update({"abs": abs, "min": min, "max": max, "round": round})
+# Заполняются из numerical_methods.py перед вызовом install()
+brent_method_global = None
+simple_iteration_global = None
+find_all_roots_global = None
+SETTINGS_FILE_GLOBAL = None
 CONSTS = {"pi": math.pi, "e": math.e, "tau": math.tau}
 
 
@@ -140,13 +145,15 @@ def check_root(f, r, tol):
 
 # ─────────────────────────── установка ───────────────────────────
 def install(cls):
+    import threading, time
+
     cls.parse_equation = staticmethod(compile_expr)
     cls.df = staticmethod(df1)
     cls.d2f = staticmethod(df2)
+    cls.safe_eval = staticmethod(safe_eval)
     cls.nm_check_root = staticmethod(check_root)
-    cls.nm_is_pole = staticmethod(is_pole)
 
-    # ---- бисекция: добавляем проверку невязки ----
+    # ---- бисекция: проверка невязки и полюсов ----
     def bisection(self, f, a, b, sigma, max_step=200000):
         H = []
         info = {"converged": False, "reason": "", "iterations": 0, "error": math.inf}
@@ -183,9 +190,89 @@ def install(cls):
                 b, fb = c, fc
             else:
                 a, fa = c, fc
-        info.update(reason="лимит %d — НЕ сошёлся" % max_step, iterations=k, error=abs(b - a))
+        info.update(reason="лимит %d — НЕ сошёлся" % max_step,
+                    iterations=k, error=abs(b - a))
         return None, H, info
     cls.bisection = bisection
+
+    # ---- solve: проба внутри интервала, каждый метод защищён ----
+    def solve(self):
+        if self.is_calculating:
+            return
+        self.stop_animation()
+        self.is_calculating = True
+        self.btn_solve.config(state=tk.DISABLED, text="⏳ ...")
+        self.status_var.set("Вычисление...")
+        self.progress_var.set(0)
+        t0 = time.perf_counter()
+        eq = self.eq_entry.get()
+        try:
+            fp, variables = compile_expr(eq)
+            mv = dict(getattr(self, "multi_vars", {}))
+            if self.var_mode.get() == "single" or len(variables) <= 1:
+                f = lambda x: fp({"x": x})
+            else:
+                for v in variables:
+                    if v != "x" and v not in mv:
+                        mv[v] = 0.0
+                self.multi_vars = mv
+                def f(x):
+                    d = {"x": x}
+                    d.update(mv)
+                    return fp(d)
+            a = float(self.a_entry.get().replace(",", "."))
+            b = float(self.b_entry.get().replace(",", "."))
+            sigma = max(float(self.sigma_entry.get().replace(",", ".")), 1e-15)
+        except Exception as e:
+            self._handle_calc_error(str(e))
+            return
+        if a >= b:
+            self._handle_calc_error("Требуется a < b")
+            return
+
+        # проба в середине интервала, а не в нуле; ошибка не фатальна
+        try:
+            f((a + b) / 2.0)
+        except Exception:
+            pass
+
+        def norm(res):
+            if not res:
+                return None, []
+            return res[0], (res[1] if len(res) > 1 and res[1] else [])
+
+        def guard(fn, *args):
+            try:
+                return fn(*args)
+            except Exception:
+                return None
+
+        def worker():
+            try:
+                self.root.after(0, lambda: self.progress_var.set(10))
+                rb, hb = norm(guard(self.bisection, f, a, b, sigma))
+                self.root.after(0, lambda: self.progress_var.set(22))
+                rc, hc = norm(guard(self.chord_method, f, a, b, sigma))
+                self.root.after(0, lambda: self.progress_var.set(34))
+                rn, hn = norm(guard(self.newton_method, f, a, b, sigma))
+                self.root.after(0, lambda: self.progress_var.set(46))
+                rs, hs = norm(guard(self.secant_method, f, a, b, sigma))
+                self.root.after(0, lambda: self.progress_var.set(58))
+                rbr, hbr = norm(guard(brent_method_global, f, a, b, sigma))
+                self.root.after(0, lambda: self.progress_var.set(70))
+                rmpi, hmpi = norm(guard(simple_iteration_global, f, a, b, sigma))
+                self.root.after(0, lambda: self.progress_var.set(82))
+                all_r = guard(find_all_roots_global, f, a, b, sigma, 400, "brent") or []
+                self.root.after(0, lambda: self.progress_var.set(94))
+                ms = (time.perf_counter() - t0) * 1000
+                self.root.after(0, lambda: self.finish_solve(
+                    f, a, b, sigma, rb, hb, rc, hc, rn, hn, rs, hs,
+                    rbr, hbr, rmpi, hmpi, all_r, eq, ms))
+            except Exception as ex:
+                msg = str(ex)
+                self.root.after(0, lambda m=msg: self._handle_calc_error(m))
+        threading.Thread(target=worker, daemon=True).start()
+    cls.solve = solve
 
     # ---- finish_solve: корень 0.0 + статистика + невязки ----
     def finish_solve(self, f, a, b, sigma, rb, hb, rc, hc, rn, hn, rs, hs,
@@ -202,7 +289,6 @@ def install(cls):
 
         pairs = [("bisection", rb, hb), ("chord", rc, hc), ("newton", rn, hn),
                  ("secant", rs, hs), ("brent", rbr, hbr), ("mpi", rmpi, hmpi)]
-
         self.nm_info = {}
         for name, root, hist in pairs:
             ok, why, res = check_root(f, root, sigma)
@@ -249,7 +335,7 @@ def install(cls):
             self.mark_dirty()
     cls.finish_solve = finish_solve
 
-    # ---- график сходимости: дополняем 5-колоночные истории до 6 ----
+    # ---- график сходимости: 5-колоночные истории дополняем до 6 ----
     _orig_conv = cls._draw_log_convergence
     def conv(self, parent, *hists):
         fixed = []

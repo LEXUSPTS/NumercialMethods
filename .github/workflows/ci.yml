@@ -1,0 +1,63 @@
+# .github/workflows/ci.yml — автосгенерировано nm_release.py
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install openpyxl reportlab python-docx sympy numpy pytest ruff
+      - name: Lint
+        run: python -m ruff check . || true
+      - name: Module selftests
+        run: python nm_release.py --selftest
+      - name: Pytest
+        run: python -m pytest -q tests
+      - name: Headless CLI smoke
+        run: |
+          python nm_release.py --solve "x^2-4" --a 0 --b 3
+          python nm_release.py --export md --out ci_report.md
+          python nm_release.py --audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.os }}-${{ matrix.python }}
+          path: |
+            ci_report.md
+            logs/app.log
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller openpyxl reportlab python-docx sympy numpy
+      - name: Build exe
+        run: pyinstaller NumericalMethods.spec
+      - name: Manifest
+        run: python nm_release.py --manifest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
