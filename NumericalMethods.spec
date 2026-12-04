@@ -24,6 +24,6 @@ exe = EXE(
     pyz, a.scripts, a.binaries, a.zipfiles, a.datas, [],
     name="NumericalMethods",
     debug=False, strip=False, upx=True,
-    console=False, icon="assets/icon.ico",
+        console=False,
     version=None,
 )
