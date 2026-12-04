@@ -1,8 +1,8 @@
 {
  "app": "NumericalMethods",
  "version": "3.0.0",
- "created": "2026-12-04 18:56:46",
- "count": 75,
+ "created": "2026-12-04 19:33:28",
+ "count": 77,
  "files": {
   "_trash/clean_duplicates.py": {
    "sha256": "16258e33c8e4a1dd79d0265ad814c861bd64119b1f35c268037afced70d3223c",
@@ -75,6 +75,10 @@
   "contour_plot.py": {
    "sha256": "f707eb39694de81238dae46a82bf0043912a4ac4701289c555c1f1ae5acb7bce",
    "size": 7495
+  },
+  "fix_pending.py": {
+   "sha256": "8cc431e35293a600997236eb6613a61ee40ce3f0191f6d87da88e57457d51af2",
+   "size": 5544
   },
   "fix_release_log.py": {
    "sha256": "8f9d446aa812c03a706cf4f588a9a3a710c3d5be26c7bbc53a57c95f680abb03",
@@ -281,12 +285,16 @@
    "size": 4140
   },
   "CHANGELOG.md": {
-   "sha256": "36ade438dc390144cdf3fb1fe5e293cbd70ccc8b3c21b61418d1421e8a722e16",
-   "size": 268
+   "sha256": "b783a6ca2a55b61130cd7b31e85c19ad6c7721f4c7d73cc526d633a51cc46788",
+   "size": 1226
   },
   "README.md": {
    "sha256": "988376c9067aea2e8482038d8b019a4f9c7fe28ae394783a2995d28cc3137913",
    "size": 18
+  },
+  "RELEASE_NOTES.md": {
+   "sha256": "a25a202e244e24a9828888357000c9dc85115bcf80ac520b030ee7fa9c04e9ae",
+   "size": 1068
   },
   "installer.iss": {
    "sha256": "ad5c94eea5001354ed8dcbdd915c4e941e05fea513f81805c8be26764d61dd11",
